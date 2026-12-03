@@ -752,7 +752,7 @@ function renderPartTimeReport() {
   // 주별 칸: 실제 근무한 날을 "11일(10h)"로 한 줄씩
   const weekCell = list => !list.length ? '<span style="color:#ccc">-</span>'
     : list.map(x => '<div>' + +x.date.slice(8, 10) + '일<span style="color:#888">(' + x.hours + 'h)</span></div>').join('');
-  wrap.innerHTML = '<div style="font-size:12px;color:#888;margin-bottom:8px">' + (month + 1) + '월 파트 근무시간 합계 <strong style="color:#1565c0">' + rep.totalHours + '시간</strong> · 근무 교환·추가근무·반차 반영</div>'
+  wrap.innerHTML = '<div style="font-size:12px;color:#888;margin-bottom:8px">' + (month + 1) + '월 파트 근무시간 합계 <strong style="color:#1565c0">' + rep.totalHours + '시간</strong> · 근무 교환·추가근무 반영</div>'
     + '<div id="ptReportFit"><table class="lv-table pt-report" id="ptReportTable" style="font-size:12px;white-space:nowrap;width:100%"><thead><tr><th>이름</th><th>부서</th><th style="text-align:center">근무일수</th><th style="text-align:center">월 근무시간</th>' + weekTh + '</tr></thead><tbody>'
     + rep.employees.map(e => '<tr><td><strong>' + swapEsc(e.name) + '</strong></td><td style="color:#888">' + e.dept + '</td>'
       + '<td style="text-align:center">' + e.days + '일</td>'
