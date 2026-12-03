@@ -147,6 +147,16 @@ function writeJson(sh, json) {
 function adminKey() { return PropertiesService.getScriptProperties().getProperty('ADMIN_KEY') || ''; }
 function isAdmin(key) { const k = adminKey(); return !k || String(key || '') === k; }
 
+// ── 국장님용 비밀번호 (조회 전용) ──
+// 스크립트 속성에 DIRECTOR_KEY 를 추가하고 값으로 국장님용 비밀번호를 넣는다.
+//   - 국장님 화면(director.html)은 이 비밀번호로 관리자 페이지와 같은 전체 데이터를 "보기만" 할 수 있다.
+//   - 이 비밀번호로는 저장(save)이 절대 되지 않는다. 화면에서 버튼을 숨기는 것과 별개로 여기서 막는다.
+//   - 관리자 비밀번호(ADMIN_KEY)도 함께 설정되어 있어야 하고, 두 비밀번호는 서로 달라야 한다.
+//     (ADMIN_KEY 가 없으면 누구나 저장할 수 있는 상태라 국장님 화면을 열어 주지 않는다.)
+function directorKey() { return PropertiesService.getScriptProperties().getProperty('DIRECTOR_KEY') || ''; }
+function directorReady() { const d = directorKey(), a = adminKey(); return !!d && !!a && d !== a; }
+function isDirector(key) { return directorReady() && String(key || '') === directorKey(); }
+
 function sanitizeForViewer(data) {
   const d = JSON.parse(JSON.stringify(data || {}));
   (d.employees || []).forEach(function (emp) {
@@ -183,12 +193,20 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const body = JSON.parse(e.postData.contents);
+    if (body.action === 'load' && body.role === 'director') {
+      // 국장님 화면: 국장님용 비밀번호(또는 관리자 비밀번호)로 전체 데이터를 읽기만 한다.
+      if (!directorReady()) return jsonRes({ok:false, auth:true, setup:true, error:'국장님용 비밀번호가 아직 설정되지 않았어요. 관리자에게 알려 주세요.'});
+      if (!isDirector(body.key) && String(body.key || '') !== adminKey()) return jsonRes({ok:false, auth:true, error:'국장님용 비밀번호가 맞지 않아요'});
+      const r = readData();
+      return jsonRes({ok:true, data:r.data, version:r.version, readOnly:true});
+    }
     if (body.action === 'load') {
       if (!isAdmin(body.key)) return jsonRes({ok:false, auth:true, error:'관리자 비밀번호가 맞지 않아요'});
       const r = readData();
       return jsonRes({ok:true, data:r.data, version:r.version});
     }
     if (body.action === 'save') {
+      if (isDirector(body.key)) return jsonRes({ok:false, auth:true, error:'국장님 화면은 조회 전용이라 저장할 수 없어요'});
       if (!isAdmin(body.key)) return jsonRes({ok:false, auth:true, error:'관리자 비밀번호가 맞지 않아요'});
       lock.waitLock(20000);
       const ss = SpreadsheetApp.getActiveSpreadsheet();

@@ -69,12 +69,17 @@ try { GAS_URL = localStorage.getItem('wms_gas_url') || DEFAULT_GAS_URL; } catch 
 // 구글시트(Apps Script)에 ADMIN_KEY가 설정되어 있으면, 관리자 페이지는 비밀번호를 함께 보내야
 // 전체 데이터(전화번호·주민번호·계좌번호 포함)를 받고 저장할 수 있다. 직원용 뷰어는 비밀번호 없이
 // 민감한 칸이 빠진 데이터만 받는다 (viewerMain.js에서 VIEWER_MODE = true).
+// 국장님 화면(director.html)은 관리자 페이지와 같은 화면을 조회 전용으로 띄운다 (DIRECTOR_MODE = true).
+// 국장님용 비밀번호(Apps Script의 DIRECTOR_KEY)로 전체 데이터를 받기만 하고, 저장은 서버가 거부한다.
 const ADMIN_KEY_STORAGE = 'wms_admin_key';
+const DIRECTOR_KEY_STORAGE = 'wms_director_key';
 function isViewerMode() { return typeof VIEWER_MODE !== 'undefined' && VIEWER_MODE; }
-// 뷰어는 관리자 캐시('wms_v6')와 따로 저장한다 — 같은 브라우저에서 관리자 캐시를 덮어쓰지 않도록
-function cacheKey() { return isViewerMode() ? 'wms_viewer_v1' : 'wms_v6'; }
-function getAdminKey() { try { return localStorage.getItem(ADMIN_KEY_STORAGE) || ''; } catch (e) { return ''; } }
-function setAdminKey(k) { try { if (k) localStorage.setItem(ADMIN_KEY_STORAGE, k); else localStorage.removeItem(ADMIN_KEY_STORAGE); } catch (e) {} }
+function isDirectorMode() { return typeof DIRECTOR_MODE !== 'undefined' && DIRECTOR_MODE; }
+function keyStorageName() { return isDirectorMode() ? DIRECTOR_KEY_STORAGE : ADMIN_KEY_STORAGE; }
+// 뷰어·국장님 화면은 관리자 캐시('wms_v6')와 따로 저장한다 — 같은 브라우저에서 관리자 캐시를 덮어쓰지 않도록
+function cacheKey() { return isViewerMode() ? 'wms_viewer_v1' : isDirectorMode() ? 'wms_director_v1' : 'wms_v6'; }
+function getAdminKey() { try { return localStorage.getItem(keyStorageName()) || ''; } catch (e) { return ''; } }
+function setAdminKey(k) { try { if (k) localStorage.setItem(keyStorageName(), k); else localStorage.removeItem(keyStorageName()); } catch (e) {} }
 // 비밀번호가 틀렸거나 없을 때 묻는다. 입력은 ●●● 로 가려서 보인다. 입력하면 done(true), 취소하면 done(false).
 // 이미 창이 열려 있으면 새로 열지 않고 같은 답을 함께 받는다.
 let _adminKeyWaiters = null;
@@ -84,15 +89,15 @@ function askAdminKey(msg, done) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
   wrap.innerHTML = '<form style="background:#fff;border-radius:10px;padding:20px;width:100%;max-width:340px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px">'
-    + '<div style="font-weight:700;margin-bottom:6px">관리자 비밀번호</div>'
+    + '<div style="font-weight:700;margin-bottom:6px">' + (isDirectorMode() ? '국장님 화면 비밀번호' : '관리자 비밀번호') + '</div>'
     + '<div style="color:#555;margin-bottom:12px;line-height:1.5"></div>'
     + '<div style="position:relative"><input type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:9px 52px 9px 10px;border:1px solid #ccc;border-radius:6px;font-size:15px">'
     + '<button type="button" data-act="show" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;color:#666;font-size:12px;cursor:pointer">보기</button></div>'
-    + '<div style="color:#999;font-size:11px;margin-top:6px">구글시트 Apps Script의 스크립트 속성 ADMIN_KEY 값</div>'
+    + '<div style="color:#999;font-size:11px;margin-top:6px">' + (isDirectorMode() ? '관리자에게 받은 국장님용 비밀번호' : '구글시트 Apps Script의 스크립트 속성 ADMIN_KEY 값') + '</div>'
     + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
     + '<button type="button" data-act="cancel" style="padding:7px 14px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer">취소</button>'
     + '<button type="submit" style="padding:7px 14px;border:none;background:#2c3e50;color:#fff;border-radius:6px;cursor:pointer">확인</button></div></form>';
-  wrap.querySelector('form > div:nth-child(2)').textContent = msg || '관리자 비밀번호를 입력해 주세요.';
+  wrap.querySelector('form > div:nth-child(2)').textContent = msg || (isDirectorMode() ? '비밀번호를 입력해 주세요.' : '관리자 비밀번호를 입력해 주세요.');
   const input = wrap.querySelector('input');
   const close = ok => {
     wrap.remove();
@@ -256,6 +261,7 @@ let _syncQueued = null; // { callbacks: [], opts }
 // 항상 "보내는 순간의" 최신 state를 보낸다. opts.force=true면 버전 확인 없이 덮어쓴다.
 function doSyncNow(callback, opts) {
   opts = opts || {};
+  if (isDirectorMode() || isViewerMode()) { if (callback) callback(false); return; } // 조회 전용 화면은 절대 저장하지 않는다
   if (_syncInFlight) {
     if (!_syncQueued) _syncQueued = { callbacks: [], opts: {} };
     if (callback) _syncQueued.callbacks.push(callback);
@@ -345,13 +351,19 @@ function loadFromSheets(callback, opts) {
   // 관리자 페이지: 비밀번호와 함께 POST로 전체 데이터를 받는다.
   // 예전 Apps Script(POST load 없음)면 'unknown action'이 오므로 예전처럼 GET으로 받는다.
   const getLoad = () => fetch(GAS_URL + '?action=load').then(r => r.json());
+  // 국장님 화면: role:'director'로 국장님용 비밀번호를 보내 전체 데이터를 읽기 전용으로 받는다 (GET으로 되돌아가지 않음).
   const req = isViewerMode() ? getLoad()
-    : fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'load', key: getAdminKey() }) })
-      .then(r => r.json()).then(res => (res && res.error === 'unknown action') ? getLoad() : res);
+    : isDirectorMode()
+      ? fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'load', role: 'director', key: getAdminKey() }) }).then(r => r.json())
+      : fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'load', key: getAdminKey() }) })
+        .then(r => r.json()).then(res => (res && res.error === 'unknown action') ? getLoad() : res);
   req
     .then(res => {
       if (res && res.auth) {
-        askAdminKey(getAdminKey() ? '관리자 비밀번호가 맞지 않아요. 다시 입력해 주세요.' : '구글시트에서 데이터를 불러오려면 관리자 비밀번호가 필요해요.', ok => {
+        const askMsg = isDirectorMode()
+          ? (res.setup ? res.error : getAdminKey() ? '비밀번호가 맞지 않아요. 다시 입력해 주세요.' : '국장님 화면을 보려면 비밀번호가 필요해요.')
+          : (getAdminKey() ? '관리자 비밀번호가 맞지 않아요. 다시 입력해 주세요.' : '구글시트에서 데이터를 불러오려면 관리자 비밀번호가 필요해요.');
+        askAdminKey(askMsg, ok => {
           if (ok) loadFromSheets(callback, opts);
           else if (callback) callback(false);
         });

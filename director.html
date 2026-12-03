@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>근무관리 시스템 · 국장님</title>
+<link rel="icon" type="image/png" href="img/mascot.png">
+<!-- 국장님용 조회 전용 화면.
+     관리자 페이지(admin4_fixed.html)의 화면을 그대로 불러와서 보기만 되게 띄운다. 관리자 페이지를 고치면 여기도 같이 바뀐다.
+     데이터는 국장님용 비밀번호(Apps Script 스크립트 속성 DIRECTOR_KEY)로 받고, 저장은 서버가 거부한다. -->
+<script>var DIRECTOR_MODE = true;</script>
+</head>
+<body>
+<div id="directorBootMsg" style="font-family:-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif;padding:40px 16px;text-align:center;color:#5d6b82;font-size:14px">화면을 불러오는 중…</div>
+<script src="js/directorBoot.js?v=20261203p"></script>
+</body>
+</html>
