@@ -6,7 +6,7 @@
 <title>근무관리 시스템</title>
 <link rel="icon" type="image/png" href="img/mascot.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sun-typeface/suit@2.0.5/fonts/variable/woff2/SUIT-Variable.css">
-<link rel="stylesheet" href="css/style.css?v=20261125f">
+<link rel="stylesheet" href="css/style.css?v=20261203p">
 </head>
 <body>
 <div class="header">
@@ -21,6 +21,7 @@
     <button class="tab" onclick="switchTab('overtime')">추가근무</button>
     <button class="tab" onclick="switchTab('memos')">근무 메모</button>
     <button class="tab" onclick="switchTab('employees')">직원 관리</button>
+    <button class="tab" onclick="switchTab('payroll')">급여 보고</button>
   </div>
   <div style="display:flex;align-items:center;gap:10px">
     <span id="syncIndicator" style="font-size:11px;color:#2e7d32;min-width:70px;text-align:right"></span>
@@ -36,6 +37,7 @@
   <button class="mobile-tab" id="mtab-overtime" onclick="switchTab('overtime')"><span class="mt-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>추가근무</button>
   <button class="mobile-tab" id="mtab-memos" onclick="switchTab('memos')"><span class="mt-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>근무메모</button>
   <button class="mobile-tab" id="mtab-employees" onclick="switchTab('employees')"><span class="mt-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-1.5a4 4 0 0 0-4-4H6.5a4 4 0 0 0-4 4V21"/><circle cx="9.2" cy="7.5" r="3.8"/><path d="M21.5 21v-1.5a4 4 0 0 0-3-3.85M15.8 3.8a3.8 3.8 0 0 1 0 7.4"/></svg></span>직원관리</button>
+  <button class="mobile-tab" id="mtab-payroll" onclick="switchTab('payroll')"><span class="mt-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/><path d="M8 17v-3M12 17v-5M16 17v-2"/></svg></span>급여보고</button>
 </div>
 
 <div class="layout">
@@ -256,6 +258,25 @@
         <div style="overflow-x:auto"><table class="lv-table wrap-hd" id="overtimeSummaryTable"></table></div>
         <div id="overtimePartSummary" style="display:none;margin-top:12px"></div>
       </div>
+    </div>
+
+    <!-- 급여 보고 탭 -->
+    <div id="tabPayroll" style="display:none">
+      <div class="card pr-head">
+        <div class="card-header" style="margin-bottom:0">
+          <div>
+            <div class="card-title">급여 보고</div>
+            <div id="prMonthSub" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="btn sm" onclick="payrollChangeMonth(-1)" title="이전 달">◀</button>
+            <div style="font-weight:700;font-size:14px;min-width:96px;text-align:center" id="prMonthLabel"></div>
+            <button class="btn sm" onclick="payrollChangeMonth(1)" title="다음 달">▶</button>
+            <button class="btn sm" onclick="payrollGoLastMonth()" style="font-size:11px">지난달</button>
+          </div>
+        </div>
+      </div>
+      <div id="payrollReportWrap"></div>
     </div>
 
     <!-- 근무 메모 탭 -->
@@ -630,21 +651,22 @@
   </div>
 </div>
 
-<script src="js/constants.js?v=20261125f"></script>
-<script src="js/dateUtils.js?v=20261125f"></script>
+<script src="js/constants.js?v=20261203p"></script>
+<script src="js/dateUtils.js?v=20261203p"></script>
 <script src="js/holidays.js?v=20261203a"></script>
-<script src="js/state.js?v=20261125f"></script>
-<script src="js/scheduleEngine.js?v=20261125f"></script>
-<script src="js/swapEngine.js?v=20261125f"></script>
-<script src="js/leaveEngine.js?v=20261125f"></script>
-<script src="js/overtimeEngine.js?v=20261125f"></script>
+<script src="js/state.js?v=20261203p"></script>
+<script src="js/scheduleEngine.js?v=20261203p"></script>
+<script src="js/swapEngine.js?v=20261203p"></script>
+<script src="js/leaveEngine.js?v=20261203p"></script>
+<script src="js/overtimeEngine.js?v=20261203p"></script>
 <script src="js/holidayReport.js?v=20261203a"></script>
-<script src="js/partTimeReport.js?v=20261125f"></script>
-<script src="js/employees.js?v=20261125f"></script>
-<script src="js/ui.js?v=20261125f"></script>
-<script src="js/stickyHead.js?v=20261125f"></script>
-<script src="js/shiftMemos.js?v=20261125f"></script>
-<script src="js/print.js?v=20261125f"></script>
-<script src="js/main.js?v=20261125f"></script>
+<script src="js/partTimeReport.js?v=20261203p"></script>
+<script src="js/payrollReport.js?v=20261203q"></script>
+<script src="js/employees.js?v=20261203p"></script>
+<script src="js/ui.js?v=20261203q"></script>
+<script src="js/stickyHead.js?v=20261203p"></script>
+<script src="js/shiftMemos.js?v=20261203p"></script>
+<script src="js/print.js?v=20261203p"></script>
+<script src="js/main.js?v=20261203p"></script>
 </body>
 </html>
