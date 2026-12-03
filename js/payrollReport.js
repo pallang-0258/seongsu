@@ -2,8 +2,8 @@
 // 급여일(15일)에 지난달 급여가 나가므로, 매달 국장님께 지난달 급여 관련 사항을 보고한다.
 // 고른 달 하나에 대해 아래를 한 화면에 모은다 (기본은 지난달).
 //  1) 입사 / 퇴사 / 근무일수 변동 (고정 근무요일 수나 매주·격주가 바뀐 직원)
-//  2) 빨간날(공휴일) 근무 인원 — 약사 / 직원(약사 외 전체) 나눠서
-//  3) 추가근무 명단과 시간
+//  2) 빨간날(공휴일) 근무 인원과 일수 — 약사 / 직원(약사 외 전체) 나눠서
+//  3) 추가근무 명단과 총 시간 (정규직만. 파트 직원 추가근무는 4번 파트 근무시간에 이미 들어감)
 //  4) 파트타임(파트 약사 / 파트 직원) 월 근무시간
 //  5) 입사자 전화번호·주민번호·계좌번호
 // 계산은 다른 리포트(공휴일 근무 리포트, 파트 근무 리포트, 추가근무 합계)와 같은 함수를 써서 숫자가 서로 맞게 한다.
@@ -138,8 +138,8 @@ function renderPayrollReport() {
   // ── 한눈에 보기 ──
   const holPharmSet = new Set(), holStaffSet = new Set();
   rep.holidays.forEach(h => { h.pharm.forEach(x => holPharmSet.add(x.emp.id)); h.staff.forEach(x => holStaffSet.add(x.emp.id)); });
-  const otPeople = rep.overtime.regular.length + rep.overtime.part.length;
-  const otHours = _prR1(rep.overtime.regularHours + rep.overtime.partHours);
+  const otPeople = rep.overtime.regular.length;
+  const otHours = rep.overtime.regularHours;
   const stat = (lbl, val, unit, note) => '<div class="stat-card"><div class="stat-label">' + lbl + '</div><div class="stat-value">' + val + '</div><div class="stat-sub">' + unit + (note ? ' · ' + note : '') + '</div></div>';
   let html = '<div class="stats-grid pr-stats">'
     + stat('입사', rep.joined.length, '명')
@@ -177,12 +177,12 @@ function renderPayrollReport() {
 
   // ── 2. 빨간날 근무 인원 ──
   const nameList = list => list.length
-    ? list.map(x => '<span class="pr-name">' + _prEsc(x.emp.name) + (x.emp.employmentType === 'parttime' ? '<span class="pr-chip part">파트</span>' : '') + '<span class="pr-dim"> ' + x.hours + 'h</span></span>').join('')
+    ? list.map(x => '<span class="pr-name">' + _prEsc(x.emp.name) + (x.emp.employmentType === 'parttime' ? '<span class="pr-chip part">파트</span>' : '') + '</span>').join('')
     : '<span class="pr-dim">없음</span>';
   const g = rep.holidayReport.groups;
   const personTable = grp => grp.employees.length
-    ? '<table class="lv-table pr-table"><thead><tr><th>이름</th><th>부서</th><th>근무일</th><th>시간</th></tr></thead><tbody>'
-      + grp.employees.map(e => '<tr><td><strong>' + _prEsc(e.name) + '</strong></td><td>' + '<span class="pr-dim">' + _prEsc(e.dept) + '</span></td><td>' + e.holidaysWorked + '일 <span class="pr-dim" style="font-size:11px">(' + e.dates.map(_prMd).join(', ') + ')</span></td><td class="pr-num">' + H(e.totalHours) + '</td></tr>').join('')
+    ? '<table class="lv-table pr-table"><thead><tr><th>이름</th><th>부서</th><th>빨간날 근무일수</th></tr></thead><tbody>'
+      + grp.employees.slice().sort((x, y) => y.holidaysWorked - x.holidaysWorked || DEPTS.indexOf(x.dept) - DEPTS.indexOf(y.dept)).map(e => '<tr><td><strong>' + _prEsc(e.name) + '</strong></td><td>' + '<span class="pr-dim">' + _prEsc(e.dept) + '</span></td><td><strong style="color:var(--primary)">' + e.holidaysWorked + '일</strong> <span class="pr-dim" style="font-size:11px">(' + e.dates.map(_prMd).join(', ') + ')</span></td></tr>').join('')
       + '</tbody></table>'
     : empty('근무한 사람 없음');
   html += '<div class="card"><div class="card-title pr-h">2. 빨간날 근무 인원</div>';
@@ -195,25 +195,20 @@ function renderPayrollReport() {
         + '<td><div class="pr-count">' + h.staff.length + '명</div>' + nameList(h.staff) + '</td></tr>').join('')
       + '</tbody></table>'
       + '<div class="pr-grid2" style="margin-top:12px">'
-      + '<div><div class="pr-sub">약사 <span class="pr-count">' + g.pharmacist.employees.length + '명 · ' + H(g.pharmacist.totalHours) + '</span></div>' + personTable(g.pharmacist) + '</div>'
-      + '<div><div class="pr-sub">직원 (약사 외 전체) <span class="pr-count">' + g.others.employees.length + '명 · ' + H(g.others.totalHours) + '</span></div>' + personTable(g.others) + '</div>'
+      + '<div><div class="pr-sub">약사 <span class="pr-count">' + g.pharmacist.employees.length + '명</span></div>' + personTable(g.pharmacist) + '</div>'
+      + '<div><div class="pr-sub">직원 (약사 외 전체) <span class="pr-count">' + g.others.employees.length + '명</span></div>' + personTable(g.others) + '</div>'
       + '</div>'
       + '<div class="pr-note">정해진 근무 · 반차로 반만 일한 날 · 쉬는 날 추가근무 모두 들어가요. 연차로 쉰 사람은 빠져요.</div>';
   }
   html += '</div>';
 
   // ── 3. 추가근무 ──
-  const otTable = list => '<table class="lv-table pr-table"><thead><tr><th>이름</th><th>부서</th><th>횟수</th><th>시간</th><th>내역</th></tr></thead><tbody>'
-    + list.map(d => '<tr><td>' + nameCell(d.emp) + '</td><td>' + deptCell(d.emp) + '</td><td style="text-align:center">' + d.count + '회</td><td class="pr-num">' + H(d.hours) + '</td>'
-      + '<td class="pr-ot-detail">' + d.records.map(r => '<div>' + _prMd(r.date) + ' ' + _prEsc(r.startTime) + '~' + _prEsc(r.endTime) + ' <span class="pr-dim">(' + r.hours + 'h' + (r.reason ? ', ' + _prEsc(r.reason) : '') + ')</span></div>').join('') + '</td></tr>').join('')
+  const otTable = list => '<table class="lv-table pr-table" style="max-width:560px"><thead><tr><th>이름</th><th>부서</th><th>추가근무 시간</th></tr></thead><tbody>'
+    + list.map(d => '<tr><td>' + nameCell(d.emp) + '</td><td>' + deptCell(d.emp) + '</td><td class="pr-num">' + H(d.hours) + '</td></tr>').join('')
     + '</tbody></table>';
   html += '<div class="card"><div class="card-title pr-h">3. 추가근무 명단 <span class="pr-count">' + rep.overtime.regular.length + '명 · ' + H(rep.overtime.regularHours) + '</span></div>'
-    + (rep.overtime.regular.length ? '<div style="overflow-x:auto">' + otTable(rep.overtime.regular) + '</div>' : empty('정규직 추가근무 없음'))
-    + (rep.overtime.part.length
-      ? '<div class="pr-sub" style="margin-top:14px">파트 직원 추가근무 <span class="pr-count">' + rep.overtime.part.length + '명 · ' + H(rep.overtime.partHours) + '</span></div>'
-        + '<div style="overflow-x:auto">' + otTable(rep.overtime.part) + '</div>'
-        + '<div class="pr-note">파트 직원의 추가근무 시간은 아래 4번 파트 근무시간에 이미 들어가 있어요.</div>'
-      : '')
+    + (rep.overtime.regular.length ? '<div style="overflow-x:auto">' + otTable(rep.overtime.regular) + '</div>' : empty('추가근무 없음'))
+    + '<div class="pr-note">파트 직원의 추가근무는 4번 파트 근무시간에 이미 들어가 있어서 여기서는 뺐어요.</div>'
     + '</div>';
 
   // ── 4. 파트 근무시간 ──
