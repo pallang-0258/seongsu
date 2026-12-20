@@ -6,15 +6,15 @@ function switchViewerTab(tab) {
   // 지금 보고 있는 탭(아래 탭·위 탭)을 한 번 더 누르면 맨 위로 부드럽게 올라간다
   const _curTab = document.getElementById('mtab-' + tab);
   if (_curTab && _curTab.classList.contains('active')) { const m = document.querySelector('.main'); if (m) m.scrollTo({ top: 0, behavior: 'smooth' }); }
-  ['schedule', 'leave'].forEach(t => {
+  ['today', 'schedule', 'leave'].forEach((t, idx) => {
     document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none';
     const tabBtns = document.querySelectorAll('.header-tabs .tab');
-    const idx = t === 'schedule' ? 0 : 1;
     if (tabBtns[idx]) tabBtns[idx].className = 'tab' + (t === tab ? ' active' : '');
     const mt = document.getElementById('mtab-' + t);
     if (mt) mt.className = 'mobile-tab' + (t === tab ? ' active' : '');
   });
   if (tab === 'leave') { initLeaveFilters(); initLeaveTableFilters(); renderLeaveTable(); renderLeaveHistoryViewer(); initCalendar(); setTimeout(fitTableToScreen, 100); }
+  if (tab === 'today') renderToday();
   if (tab === 'schedule') setTimeout(fitTableToScreen, 50); // 숨겨져 있던 동안엔 폭을 잴 수 없어서 돌아올 때 다시 맞춤
 }
 

@@ -13,13 +13,14 @@ function renderAll() {
   renderSchedule();
   renderLeaveTable();
   renderEmpTable();
+  renderToday();
 }
 
 function switchTab(tab) {
   // 지금 보고 있는 탭(아래 탭·위 탭)을 한 번 더 누르면 맨 위로 부드럽게 올라간다
   const _curTab = document.getElementById('mtab-' + tab);
   if (_curTab && _curTab.classList.contains('active')) { const m = document.querySelector('.main'); if (m) m.scrollTo({ top: 0, behavior: 'smooth' }); }
-  ['schedule', 'leave', 'overtime', 'memos', 'employees'].forEach((t, i) => {
+  ['today', 'schedule', 'leave', 'overtime', 'memos', 'employees'].forEach((t, i) => {
     document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none';
     const tabBtns = document.querySelectorAll('.header-tabs .tab');
     if (tabBtns[i]) tabBtns[i].className = 'tab' + (t === tab ? ' active' : '');
@@ -32,6 +33,7 @@ function switchTab(tab) {
   if (tab === 'overtime') { initOvertimeTab(); }
   if (tab === 'memos') { initShiftMemoTab(); }
   if (tab === 'employees') { renderEmpTable(); }
+  if (tab === 'today') renderToday();
   if (tab === 'schedule') setTimeout(fitTableToScreen, 50);
   if (tab === 'schedule') setTimeout(fitPartTimeReport, 50); // 숨겨져 있던 동안엔 폭을 잴 수 없어서 다시 맞춤
 }

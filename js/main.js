@@ -28,6 +28,7 @@ function showFirstLoadBlocker() {
   renderAll();
 
   // 2) GAS URL이 설정되어 있으면 Sheets에서 최신 데이터 자동 로드 (기존 admin4_fixed.html과 동일 동작)
+  if (!GAS_URL) { infAllowPersist(); renderToday(); }
   if (GAS_URL) {
     const ind = document.getElementById('syncIndicator');
     // 로컬 캐시 없이 처음 여는 기기는 시트 데이터를 받기 전까지 화면을 막아둔다.
@@ -42,6 +43,10 @@ function showFirstLoadBlocker() {
           blocker.remove();
           renderAll();
         }
+        // 인플루언서 담당 자동 뽑기 결과는 구글시트의 최신 데이터를 받은 뒤에만 저장한다
+        // (그 전에 저장하면 옛날 로컬 데이터로 시트를 덮어쓰려다 충돌이 난다)
+        infAllowPersist();
+        if (!ok) renderToday();
         if (ok) {
           renderAll();
           if (ind) { ind.textContent = '☁ 최신 데이터'; ind.style.color = '#2e7d32'; setTimeout(() => { if (ind) ind.textContent = ''; }, 3000); }
