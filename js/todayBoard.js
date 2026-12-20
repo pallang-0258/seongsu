@@ -381,10 +381,14 @@ function visitsCardHtml(dateStr) {
     return '<div class="vis-item' + (done ? ' done' : it.state === 'reserved' ? '' : ' gray') + '">'
       + '<div class="vis-top"><span class="vis-time">' + infEsc(it.time) + '</span><span class="vis-state">' + infEsc(it.state_label) + '</span>'
       + (it.companion ? '<span class="vis-tag">동행</span>' : '') + (it.same_person ? '<span class="vis-tag">동일인물 ' + it.same_person + '건</span>' : '')
-      + (done && it.completed_at_hm ? '<span class="vis-done">✓ ' + infEsc(it.completed_at_hm) + '</span>' : '') + '</div>'
+      + (done && it.completed_at_hm ? '<span class="vis-done">✓ ' + infEsc(it.completed_at_hm) + (it.completed_by_label ? ' · ' + infEsc(it.completed_by_label) : '') + '</span>' : '') + '</div>'
       + (who ? '<div class="vis-who">' + who + '</div>' : '')
       + (accts ? '<div class="vis-accts">' + accts + '</div>' : '')
       + '<div class="vis-kv">' + (it.brand ? '<b>브랜드사</b><span>' + infEsc(it.brand) + '</span>' : '') + (it.items ? '<b>제공품목</b><span>' + infEsc(it.items) + '</span>' : '') + (it.companion ? '<b>동행</b><span>' + infEsc(it.companion) + '</span>' : '') + '</div>'
+      + (it.id != null && (it.can_complete || it.can_undo) ? '<div class="vis-acts">'
+        + (it.can_complete ? '<button class="btn primary sm" onclick="visitAct(\'' + dateStr + '\',' + Number(it.id) + ',\'complete\',this)">방문·응대 완료</button>' : '')
+        + (it.can_undo ? '<button class="btn sm" onclick="visitAct(\'' + dateStr + '\',' + Number(it.id) + ',\'undo\',this)">되돌리기</button>' : '')
+        + '</div>' : '')
       + '</div>';
   }).join('') + '</div>';
   return h;
@@ -424,4 +428,26 @@ function toggleInfluencerExcluded(empId, on) {
   s.excluded = [...cur];
   save(); // 담당 다시 정하기는 renderToday 안에서 (제외된 사람이 맡은 오늘 이후 자리만)
   renderToday();
+}
+
+// 방문·응대 완료 / 되돌리기 — Apps Script가 레디영 사이트에 같은 요청을 보낸다
+function visitAct(dateStr, id, op, btn) {
+  const c = _infVisits[dateStr];
+  const it = c && c.res && c.res.ok ? c.res.items.find(x => x.id === id) : null;
+  const who = it ? ((it.visitor && it.visitor.name) || ((it.accounts || [])[0] || {}).name || '') : '';
+  const msg = op === 'complete'
+    ? (it ? it.time + ' ' + who + '\n' : '') + '방문·응대 완료로 표시할까요? 레디영 사이트에도 바로 반영돼요.'
+    : "레디영 사이트 상태가 '방문 예약'으로 돌아가요. 되돌리기는 완료를 누른 날만 할 수 있어요.\n되돌릴까요?";
+  if (!confirm(msg)) return;
+  if (btn) { btn.disabled = true; btn.textContent = '처리 중…'; }
+  fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'visits', op, id, key: getAdminKey() }) })
+    .then(r => r.json())
+    .catch(() => ({ ok: false, error: '인터넷 연결을 확인해 주세요.' }))
+    .then(res => {
+      if (!res || !res.ok) {
+        const err = res && res.error === 'unknown action' ? 'Apps Script에 방문 목록 코드를 아직 넣지 않았어요.' : ((res && res.error) || '처리하지 못했어요.');
+        alert((op === 'complete' ? '완료로 표시하지 못했어요.\n' : '되돌리지 못했어요.\n') + err);
+      }
+      loadInfVisits(dateStr, true);
+    });
 }

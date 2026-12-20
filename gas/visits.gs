@@ -8,7 +8,8 @@
 //        if (body.action === 'visits') return visitsAction(body);
 //   3) 프로젝트 설정(톱니바퀴) > 스크립트 속성에 VISITS_PASSWORD 를 추가하고 값으로 약국 공용 암호를 넣는다.
 //   4) 배포 > 배포 관리 > 연필(수정) > 버전: 새 버전 > 배포. 외부 사이트 접속 권한을 물으면 허용한다.
-// 관리자 페이지와 직원용 뷰어 모두 이 목록을 받는다 (뷰어는 비밀번호 없이 열리므로, 뷰어 주소를 아는 사람은 볼 수 있다).
+// 관리자 페이지와 직원용 뷰어 모두 이 목록을 받고 '방문·응대 완료'를 누를 수 있다
+// (뷰어는 비밀번호 없이 열리므로, 뷰어 주소를 아는 사람은 보고 누를 수 있다).
 
 const VISITS_BASE = 'https://pricetag-system-production.up.railway.app';
 const VISITS_SLUG = 'seongsu';
@@ -18,11 +19,38 @@ function visitsAction(body) {
   if (!PropertiesService.getScriptProperties().getProperty('VISITS_PASSWORD')) {
     return jsonRes({ok:false, setup:true, error:'Apps Script 스크립트 속성에 VISITS_PASSWORD(약국 공용 암호)가 아직 없어요.'});
   }
+  // 방문·응대 완료 / 되돌리기: 레디영 사이트의 버튼과 같은 요청을 대신 보낸다
+  if (body.op === 'complete' || body.op === 'undo') {
+    const id = Number(body.id);
+    if (!id || id < 0 || Math.floor(id) !== id) return jsonRes({ok:false, error:'방문 예약 번호가 올바르지 않아요'});
+    let r = visitsAct(body.op, id, false);
+    if (r.relogin) r = visitsAct(body.op, id, true);
+    return jsonRes(r.res);
+  }
   const d = String(body.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return jsonRes({ok:false, error:'날짜가 올바르지 않아요'});
   let r = visitsFetch(d, false);
   if (r.relogin) r = visitsFetch(d, true); // 로그인이 풀렸으면 한 번만 다시 로그인
   return jsonRes(r.res);
+}
+
+function visitsAct(op, id, force) {
+  const cookie = visitsCookie(force);
+  if (!cookie) return { res: {ok:false, error:'방문 목록 사이트에 로그인하지 못했어요. 스크립트 속성 VISITS_PASSWORD(약국 공용 암호)를 확인해 주세요.'} };
+  const url = VISITS_BASE + '/store/' + VISITS_SLUG + '/visits/' + id + '/' + op;
+  const resp = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify(op === 'complete' ? { memo: '' } : {}),
+    headers: { Cookie: cookie }, followRedirects: false, muteHttpExceptions: true,
+  });
+  const code = resp.getResponseCode();
+  let data = null;
+  try { data = JSON.parse(resp.getContentText()); } catch (e) {}
+  if (!data) {
+    if (!force) return { relogin: true };
+    return { res: {ok:false, error:'레디영 사이트에 반영하지 못했어요 (' + code + ')'} };
+  }
+  if (!data.ok) return { res: {ok:false, error:data.error || (op === 'complete' ? '완료로 표시하지 못했어요' : '되돌리지 못했어요')} };
+  return { res: {ok:true} };
 }
 
 // 로그인 쿠키. 6시간 동안 캐시에 두고 다시 쓴다.
@@ -67,7 +95,8 @@ function visitsFetch(d, force) {
       visitor: it.visitor ? { name: it.visitor.name || '', country: it.visitor.country || '', account: it.visitor.account || '' } : null,
       accounts: (it.accounts || []).map(function (a) { return { platform: a.platform || 'other', name: a.name || '' }; }),
       brand: it.brand || '', items: it.items || '', companion: it.companion || '',
-      completed_at_hm: it.completed_at_hm || '', same_person: +it.same_person || 0,
+      completed_at_hm: it.completed_at_hm || '', completed_by_label: it.completed_by_label || '', same_person: +it.same_person || 0,
+      id: it.id, can_complete: !!it.can_complete, can_undo: !!it.can_undo,
     };
   });
   return { res: {ok:true, date:d, loaded_at:data.loaded_at || '', items:items} };

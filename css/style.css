@@ -546,3 +546,4 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .vis-kv b { color: var(--muted); font-weight: 600; }
 .vis-kv span { word-break: break-all; }
 @media (max-width: 480px) { .vis-list { grid-template-columns: 1fr; } }
+.vis-acts { display: flex; gap: 6px; margin-top: 8px; }
