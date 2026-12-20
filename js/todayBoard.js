@@ -248,7 +248,7 @@ function renderToday() {
   // 인플루언서 담당
   h += '<div class="card inf-card"><div class="card-header"><div class="card-title">인플루언서 담당</div>'
     + '<div style="display:flex;align-items:center;gap:8px">' + (editable ? '<span class="today-hint">이름을 눌러 바꿀 수 있어요</span>' : '')
-    + (editable ? '' : '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">방문 목록 ↗</a>') + '</div></div>'
+    + '</div></div>'
     + '<div class="inf-grid">';
   ['am', 'pm'].forEach(team => {
     h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span></div>';
