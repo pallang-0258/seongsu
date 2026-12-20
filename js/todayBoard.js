@@ -248,7 +248,7 @@ function renderToday() {
   // 인플루언서 담당
   h += '<div class="card inf-card"><div class="card-header"><div class="card-title">인플루언서 담당</div>'
     + '<div style="display:flex;align-items:center;gap:8px">' + (editable ? '<span class="today-hint">이름을 눌러 바꿀 수 있어요</span>' : '')
-    + '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">방문 목록 ↗</a></div></div>'
+    + (editable ? '' : '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">방문 목록 ↗</a>') + '</div></div>'
     + '<div class="inf-grid">';
   ['am', 'pm'].forEach(team => {
     h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span></div>';
@@ -295,6 +295,9 @@ function renderToday() {
   h += '</div>';
   h += '</div>'; // today-grid
 
+  // 인플루언서 방문 목록 (관리자 페이지만, Apps Script가 레디영 사이트에서 받아 온다)
+  if (editable) h += '<div class="card" id="infVisitsCard">' + visitsCardHtml(dateStr) + '</div>';
+
   // 이번 주 담당표
   const counts = {};
   week.dates.forEach(d => INF_SLOTS.forEach(slot => { const v = week.plan[d][slot.key]; if (v != null) counts[v] = (counts[v] || 0) + 1; }));
@@ -331,6 +334,62 @@ function renderToday() {
   h += '</div>';
 
   wrap.innerHTML = h;
+  if (editable) loadInfVisits(dateStr, false);
+}
+
+// ── 인플루언서 방문 목록 ──
+const INF_VISITS_MAX_AGE = 3 * 60 * 1000; // 이보다 오래된 목록은 화면을 다시 그릴 때 새로 받는다
+const INF_PF = { instagram: '인스타그램', xiaohongshu: '샤오홍슈', tiktok: '틱톡', douyin: '더우인', twitter: 'X', facebook: '페이스북', youtube: '유튜브', other: '기타' };
+const _infVisits = {}; // { 날짜: { at, res, loading } }
+
+function loadInfVisits(dateStr, force) {
+  if (!GAS_URL) return;
+  const c = _infVisits[dateStr];
+  if (c && c.loading) return;
+  if (!force && c && c.res && Date.now() - c.at < INF_VISITS_MAX_AGE) return;
+  _infVisits[dateStr] = Object.assign({}, c, { loading: true });
+  paintInfVisits(dateStr);
+  fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'visits', key: getAdminKey(), date: dateStr }) })
+    .then(r => r.json())
+    .catch(() => ({ ok: false, error: '방문 목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' }))
+    .then(res => {
+      if (res && res.error === 'unknown action') res = { ok: false, setup: true, error: 'Apps Script에 방문 목록 코드를 아직 넣지 않았어요.' };
+      _infVisits[dateStr] = { at: Date.now(), res: res || { ok: false, error: '방문 목록을 불러오지 못했어요.' }, loading: false };
+      paintInfVisits(dateStr);
+    });
+}
+function paintInfVisits(dateStr) {
+  const el = document.getElementById('infVisitsCard');
+  if (el && todayDateStr() === dateStr) el.innerHTML = visitsCardHtml(dateStr);
+}
+function visitsCardHtml(dateStr) {
+  const c = _infVisits[dateStr] || {};
+  const res = c.res;
+  const n = res && res.ok ? res.items.length : null;
+  let h = '<div class="card-header"><div class="card-title">인플루언서 방문 목록' + (n != null ? ' <span class="today-sub">' + n + '건</span>' : '') + '</div>'
+    + '<div style="display:flex;align-items:center;gap:8px">'
+    + (res && res.ok && res.loaded_at ? '<span class="today-hint">불러온 시각 ' + infEsc(res.loaded_at) + '</span>' : '')
+    + '<button class="btn sm" onclick="loadInfVisits(\'' + dateStr + '\', true)"' + (c.loading ? ' disabled' : '') + '>' + (c.loading ? '불러오는 중…' : '새로고침') + '</button>'
+    + '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">원래 화면 ↗</a></div></div>';
+  if (!GAS_URL) return h + '<div class="vis-empty">구글시트 연동 주소가 없어서 방문 목록을 불러올 수 없어요.</div>';
+  if (!res) return h + '<div class="vis-empty">불러오는 중…</div>';
+  if (!res.ok) return h + '<div class="vis-empty vis-err">' + infEsc(res.error || '방문 목록을 불러오지 못했어요.') + '</div>';
+  if (!res.items.length) return h + '<div class="vis-empty">이날은 방문 예약이 없어요.</div>';
+  h += '<div class="vis-list">' + res.items.map(it => {
+    const done = it.state === 'completed';
+    const v = it.visitor;
+    const who = v ? (v.name ? infEsc(v.name) + (v.country ? ' <span class="vis-ctry">(' + infEsc(v.country) + ')</span>' : '') : '<span class="vis-ctry">성함 미기재</span>') : '';
+    const accts = (it.accounts || []).map(a => '<span class="vis-acct"><span class="vis-pf ' + infEsc(a.platform) + '">' + infEsc(INF_PF[a.platform] || '기타') + '</span>' + (v && v.name && a.name === v.name ? '' : infEsc(a.name)) + '</span>').join('');
+    return '<div class="vis-item' + (done ? ' done' : it.state === 'reserved' ? '' : ' gray') + '">'
+      + '<div class="vis-top"><span class="vis-time">' + infEsc(it.time) + '</span><span class="vis-state">' + infEsc(it.state_label) + '</span>'
+      + (it.companion ? '<span class="vis-tag">동행</span>' : '') + (it.same_person ? '<span class="vis-tag">동일인물 ' + it.same_person + '건</span>' : '')
+      + (done && it.completed_at_hm ? '<span class="vis-done">✓ ' + infEsc(it.completed_at_hm) + '</span>' : '') + '</div>'
+      + (who ? '<div class="vis-who">' + who + '</div>' : '')
+      + (accts ? '<div class="vis-accts">' + accts + '</div>' : '')
+      + '<div class="vis-kv">' + (it.brand ? '<b>브랜드사</b><span>' + infEsc(it.brand) + '</span>' : '') + (it.items ? '<b>제공품목</b><span>' + infEsc(it.items) + '</span>' : '') + (it.companion ? '<b>동행</b><span>' + infEsc(it.companion) + '</span>' : '') + '</div>'
+      + '</div>';
+  }).join('') + '</div>';
+  return h;
 }
 
 // ── 관리자: 담당 바꾸기 ──
