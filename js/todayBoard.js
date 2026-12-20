@@ -248,7 +248,7 @@ function renderToday() {
   // 인플루언서 담당
   h += '<div class="card inf-card"><div class="card-header"><div class="card-title">인플루언서 담당</div>'
     + '<div style="display:flex;align-items:center;gap:8px">' + (editable ? '<span class="today-hint">이름을 눌러 바꿀 수 있어요</span>' : '')
-    + (editable ? '' : '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">방문 목록 ↗</a>') + '</div></div>'
+    + '</div></div>'
     + '<div class="inf-grid">';
   ['am', 'pm'].forEach(team => {
     h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span></div>';
@@ -295,8 +295,8 @@ function renderToday() {
   h += '</div>';
   h += '</div>'; // today-grid
 
-  // 인플루언서 방문 목록 (관리자 페이지만, Apps Script가 레디영 사이트에서 받아 온다)
-  if (editable) h += '<div class="card" id="infVisitsCard">' + visitsCardHtml(dateStr) + '</div>';
+  // 인플루언서 방문 목록 (Apps Script가 레디영 사이트에서 받아 온다)
+  h += '<div class="card" id="infVisitsCard">' + visitsCardHtml(dateStr) + '</div>';
 
   // 이번 주 담당표
   const counts = {};
@@ -334,7 +334,7 @@ function renderToday() {
   h += '</div>';
 
   wrap.innerHTML = h;
-  if (editable) loadInfVisits(dateStr, false);
+  loadInfVisits(dateStr, false);
 }
 
 // ── 인플루언서 방문 목록 ──
@@ -370,7 +370,7 @@ function visitsCardHtml(dateStr) {
     + '<div style="display:flex;align-items:center;gap:8px">'
     + (res && res.ok && res.loaded_at ? '<span class="today-hint">불러온 시각 ' + infEsc(res.loaded_at) + '</span>' : '')
     + '<button class="btn sm" onclick="loadInfVisits(\'' + dateStr + '\', true)"' + (c.loading ? ' disabled' : '') + '>' + (c.loading ? '불러오는 중…' : '새로고침') + '</button>'
-    + '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">원래 화면 ↗</a></div></div>';
+    + (isViewerMode() ? '' : '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">원래 화면 ↗</a>') + '</div></div>';
   if (!GAS_URL) return h + '<div class="vis-empty">구글시트 연동 주소가 없어서 방문 목록을 불러올 수 없어요.</div>';
   if (!res) return h + '<div class="vis-empty">불러오는 중…</div>';
   if (!res.ok) return h + '<div class="vis-empty vis-err">' + infEsc(res.error || '방문 목록을 불러오지 못했어요.') + '</div>';

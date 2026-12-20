@@ -8,14 +8,13 @@
 //        if (body.action === 'visits') return visitsAction(body);
 //   3) 프로젝트 설정(톱니바퀴) > 스크립트 속성에 VISITS_PASSWORD 를 추가하고 값으로 약국 공용 암호를 넣는다.
 //   4) 배포 > 배포 관리 > 연필(수정) > 버전: 새 버전 > 배포. 외부 사이트 접속 권한을 물으면 허용한다.
-// 관리자 비밀번호(ADMIN_KEY)를 쓰고 있으면, 관리자 비밀번호를 보낸 요청에만 목록을 준다.
+// 관리자 페이지와 직원용 뷰어 모두 이 목록을 받는다 (뷰어는 비밀번호 없이 열리므로, 뷰어 주소를 아는 사람은 볼 수 있다).
 
 const VISITS_BASE = 'https://pricetag-system-production.up.railway.app';
 const VISITS_SLUG = 'seongsu';
 const VISITS_COOKIE_KEY = 'visits_cookie';
 
 function visitsAction(body) {
-  if (typeof isAdmin === 'function' && !isAdmin(body.key)) return jsonRes({ok:false, auth:true, error:'관리자 비밀번호가 맞지 않아요'});
   if (!PropertiesService.getScriptProperties().getProperty('VISITS_PASSWORD')) {
     return jsonRes({ok:false, setup:true, error:'Apps Script 스크립트 속성에 VISITS_PASSWORD(약국 공용 암호)가 아직 없어요.'});
   }
