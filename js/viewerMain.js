@@ -14,6 +14,7 @@ function renderAllViewer() {
   renderLeaveTable();
   renderLeaveHistoryViewer();
   initCalendar();
+  renderToday();
 }
 
 load();

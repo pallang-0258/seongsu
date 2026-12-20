@@ -17,6 +17,7 @@ let state = {
   holidayOverrides: {}, // { 'YYYY-MM-DD': true|false }
   shiftSwaps: [], // 근무 교환 내역 (swapEngine.js)
   pinnedMemos: {}, // { [empId]: 문자열 } 직원별 고정 메모 (근무 메모 탭 맨 위, 근무표에는 안 보임)
+  influencer: {}, // { days: { 'YYYY-MM-DD': {amJp, amCn, pmJp, pmCn} }, excluded: [empId] } 인플루언서 담당 (todayBoard.js)
 };
 
 let ui = {
@@ -139,6 +140,7 @@ function serializeState() {
     holidayOverrides: state.holidayOverrides,
     shiftSwaps: state.shiftSwaps,
     pinnedMemos: state.pinnedMemos,
+    influencer: state.influencer,
   };
 }
 
@@ -156,6 +158,7 @@ function applyLoadedData(d) {
   if (d.holidayOverrides) state.holidayOverrides = d.holidayOverrides;
   if (d.shiftSwaps) state.shiftSwaps = d.shiftSwaps;
   if (d.pinnedMemos) state.pinnedMemos = d.pinnedMemos;
+  if (d.influencer) state.influencer = d.influencer;
   // 하위호환: employmentType 없는 기존 직원은 fulltime으로 간주
   (state.employees || []).forEach(e => { if (!e.employmentType) e.employmentType = 'fulltime'; });
 }
