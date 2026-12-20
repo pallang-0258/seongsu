@@ -312,8 +312,8 @@ function renderToday() {
       + INF_SLOTS.map(s => '<td>' + (week.plan[d][s.key] == null ? '<span class="inf-none">-</span>' : infNameHtml(week.plan[d][s.key])) + '</td>').join('') + '</tr>';
   });
   h += '</tbody></table></div>';
-  // 담당 횟수 (공평하게 돌아가는지 확인용)
-  ['일본어', '중국어'].forEach(dept => {
+  // 담당 횟수 (공평하게 돌아가는지 확인용, 관리자만)
+  if (editable) ['일본어', '중국어'].forEach(dept => {
     const excl = new Set(getInfExcludedIds());
     const ids = new Set(Object.keys(counts).map(Number).filter(id => (empById(id) || {}).dept === dept));
     week.dates.forEach(d => { const t = week.teamsByDate[d]; ['am', 'pm'].forEach(tm => t[tm].forEach(x => { if (x.dept === dept && !excl.has(x.emp.id)) ids.add(x.emp.id); })); });
@@ -328,8 +328,6 @@ function renderToday() {
     h += '<details class="inf-excl"><summary>담당 제외 직원 <span>' + (exclIds.length ? exclIds.map(id => infEsc((empById(id) || {}).name || '')).filter(Boolean).join(', ') : '없음') + '</span></summary>'
       + '<div class="inf-excl-list">' + pool.map(e => '<label><input type="checkbox"' + (exclIds.includes(e.id) ? ' checked' : '') + ' onchange="toggleInfluencerExcluded(' + e.id + ',this.checked)"> ' + infEsc(e.name) + ' <small>' + e.dept + '</small></label>').join('') + '</div>'
       + '<div class="today-hint" style="margin-top:6px">체크한 직원은 인플루언서 담당으로 뽑지 않아요. 바꾸면 오늘 이후 담당이 다시 정해져요.</div></details>';
-  } else if (exclIds.length) {
-    h += '<div class="today-hint" style="margin-top:8px">담당 제외: ' + exclIds.map(id => infEsc((empById(id) || {}).name || '')).filter(Boolean).join(', ') + '</div>';
   }
   h += '</div>';
 
