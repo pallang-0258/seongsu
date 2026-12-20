@@ -119,17 +119,25 @@ function doPrint(withDetail) {
         h += '<td style="border:0.3pt solid #ccc;padding:0 3pt;font-size:7.5pt;font-weight:600;vertical-align:middle">' + emp.name + '</td>';
         days.forEach((dayDate, di) => {
           const sh = getShift(emp, di, off);
-          if (sh === '__off__') { h += '<td style="border:0.3pt solid #ccc;text-align:center;color:#ccc;font-size:7pt;vertical-align:middle">—</td>'; return; }
+          const dateStr = toLocalDateStr(dayDate);
           let lb, bg, fg;
           if (sh === 'half' || sh === 'half_pm') {
             const base = getBaseShift(emp, di, off);
             lb = getHalfLabel(base, sh); bg = '#f8d7da'; fg = '#721c24';
-          } else {
+          } else if (isFullShiftKey(sh)) {
             // 근무표 화면과 똑같이, 추가근무로 시간이 늘어났으면("10-20 + 3h → 10-23") 늘어난 구간으로 표시한다
-            const otRange = isFullShiftKey(sh) ? getWorkedRangeForDate(emp, toLocalDateStr(dayDate)) : null;
+            const otRange = getWorkedRangeForDate(emp, dateStr);
             lb = otRange ? otRange.text : shiftLabel(sh);
-            bg = isAmShift(sh) ? '#d4edda' : isPmShift(sh) ? '#e2d9f3' : sh === 'annual' ? '#fff3cd' : '';
-            fg = isAmShift(sh) ? '#155724' : isPmShift(sh) ? '#3d1a78' : sh === 'annual' ? '#856404' : '#999';
+            bg = isAmShift(sh) ? '#d4edda' : isPmShift(sh) ? '#e2d9f3' : '';
+            fg = isAmShift(sh) ? '#155724' : isPmShift(sh) ? '#3d1a78' : '#999';
+          } else if (sh === 'off' || sh === '__off__') {
+            // 원래 쉬는 날에 추가근무를 했으면 근무표 화면처럼 그 시간을 보여준다 (버그수정: 예전엔
+            // 여기서 바로 '—'로 끝나버려서 쉬는 날의 추가근무가 출력에서 통째로 빠졌었다)
+            const otRange = getWorkedRangeForDate(emp, dateStr);
+            if (otRange) { lb = otRange.text; bg = '#e3f2fd'; fg = '#1565c0'; }
+            else { lb = ''; bg = ''; fg = '#999'; }
+          } else {
+            lb = shiftLabel(sh); bg = sh === 'annual' ? '#fff3cd' : ''; fg = sh === 'annual' ? '#856404' : '#999';
           }
           h += lb ? '<td style="border:0.3pt solid #ccc;text-align:center;vertical-align:middle"><span style="background:' + bg + ';color:' + fg + ';font-size:7pt;font-weight:700;padding:1pt 4pt;border-radius:2pt;display:inline-block">' + lb + '</span></td>' : '<td style="border:0.3pt solid #ccc;text-align:center;color:#ccc;font-size:7pt">—</td>';
         });
