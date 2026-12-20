@@ -271,14 +271,13 @@ function renderToday() {
   h += '</div></div>';
 
   // 근무 인원
-  h += '<div class="card crew-card"><div class="card-header"><div class="card-title">근무 인원</div><span class="today-hint">커피 주문할 때 보세요</span></div>'
+  h += '<div class="card crew-card"><div class="card-header"><div class="card-title">근무 인원</div></div>'
     + '<div class="crew-grid">';
   ['am', 'pm'].forEach(team => {
     const list = teams[team];
-    const halfN = list.filter(x => x.isHalf).length;
     h += '<div class="crew-team ' + team + '"><div class="crew-head"><span class="crew-label">' + (team === 'am' ? '오전팀' : '오후팀') + '</span>'
       + '<span class="crew-count">' + list.length + '<small>명</small></span></div>'
-      + (halfN ? '<div class="crew-note">반차 ' + halfN + '명 포함</div>' : '');
+      ;
     if (!list.length) h += '<div class="crew-empty">근무자 없음</div>';
     DEPTS.forEach(dept => {
       const de = list.filter(x => x.dept === dept);
@@ -290,7 +289,6 @@ function renderToday() {
     h += '</div>';
   });
   h += '</div>';
-  if (teams.annual.length) h += '<div class="crew-off">연차: ' + teams.annual.map(e => infEsc(e.name)).join(', ') + '</div>';
   h += '</div>';
   h += '</div>'; // today-grid
 
