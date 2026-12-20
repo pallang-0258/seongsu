@@ -519,3 +519,4 @@ textarea { font-family: inherit; }
   .inf-week th, .inf-week td { padding: 6px 3px; }
   .inf-week thead th:first-child, .inf-week tbody th { width: 56px; }
 }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }

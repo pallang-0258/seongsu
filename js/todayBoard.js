@@ -17,6 +17,8 @@ const INF_SLOTS = [
 const INF_DEFAULT_EXCLUDED_NAMES = ['조순주'];
 // 구글시트 데이터가 계속 커지지 않게, 이보다 오래된 담당 기록은 저장할 때 지운다
 const INF_KEEP_DAYS = 400;
+// 인플루언서 방문 목록 (레디영 현장관리 서비스, 약국 공용 암호로 로그인)
+const INF_VISITS_URL = 'https://pricetag-system-production.up.railway.app/store/seongsu/visits';
 
 let _infCanPersist = false; // 관리자 페이지: 구글시트에서 처음 불러오기가 끝난 뒤에만 뽑은 결과를 저장한다
 function infAllowPersist() { _infCanPersist = true; }
@@ -245,7 +247,8 @@ function renderToday() {
   h += '<div class="today-grid">';
   // 인플루언서 담당
   h += '<div class="card inf-card"><div class="card-header"><div class="card-title">인플루언서 담당</div>'
-    + (editable ? '<span class="today-hint">이름을 눌러 바꿀 수 있어요</span>' : '') + '</div>'
+    + '<div style="display:flex;align-items:center;gap:8px">' + (editable ? '<span class="today-hint">이름을 눌러 바꿀 수 있어요</span>' : '')
+    + '<a class="btn sm" href="' + INF_VISITS_URL + '?d=' + dateStr + '" target="_blank" rel="noopener">방문 목록 ↗</a></div></div>'
     + '<div class="inf-grid">';
   ['am', 'pm'].forEach(team => {
     h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span></div>';
