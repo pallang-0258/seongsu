@@ -61,7 +61,13 @@ function showFirstLoadBlocker() {
 
     // 수정 직후 1초 안에 탭을 닫거나 새로고침해도 변경사항이 바로 전송되도록 한다.
     // (모바일은 앱 전환 시 pagehide 없이 종료되는 경우가 있어 visibilitychange도 함께 쓴다.)
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPendingSync(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSync();
+      else pollServerForUpdates(); // 탭으로 돌아오면 바로 한 번 최신 데이터를 확인한다
+    });
     window.addEventListener('pagehide', flushPendingSync);
+
+    // 다른 기기가 저장한 내용이 저장/새로고침 없이도 금방 보이도록 15초마다 조용히 확인한다.
+    setInterval(pollServerForUpdates, 15000);
   }
 })();

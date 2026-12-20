@@ -380,3 +380,17 @@ function loadFromSheets(callback, opts) {
     })
     .catch(() => { if (callback) callback(false); });
 }
+
+// 버그수정 5: 탭을 저장 없이 오래 켜두기만 하면 다른 기기가 그 사이 저장한 내용을 전혀 받지
+// 못했다 — 직접 저장을 시도하거나(그래서 위 충돌 팝업을 보거나) 새로고침해야만 반영됐다.
+// 주기적으로 조용히 서버 최신본을 받아와 화면에 반영해서, 다른 사람의 수정이 저장/새로고침 없이도
+// 금방 보이게 한다. 수정 중(모달 열림)이거나 아직 못 보낸 내 변경이 있거나 전송이 진행 중이면
+// 건드리지 않는다 — loadFromSheets가 어차피 그런 경우엔 적용을 건너뛰지만, 불필요한 요청과
+// 화면 깜빡임을 줄이기 위해 여기서 먼저 걸러낸다.
+function pollServerForUpdates() {
+  if (!GAS_URL) return;
+  if (document.visibilityState === 'hidden') return;
+  if (_syncInFlight || hasUnsyncedLocalChanges()) return;
+  if (document.querySelector('.modal-bg.open')) return;
+  loadFromSheets(ok => { if (ok) renderAll(); });
+}
