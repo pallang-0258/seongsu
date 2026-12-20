@@ -14,6 +14,8 @@ const INF_SLOTS = [
   { key: 'pmCn', team: 'pm', dept: '중국어', label: '오후 중국어' },
 ];
 // 제외 직원을 따로 고른 적이 없을 때 기본으로 빼는 직원
+// 인플루언서 담당 시간
+const INF_TEAM_TIME = { am: '10:00-16:30', pm: '16:30-23:00' };
 const INF_DEFAULT_EXCLUDED_NAMES = ['조순주'];
 // 구글시트 데이터가 계속 커지지 않게, 이보다 오래된 담당 기록은 저장할 때 지운다
 const INF_KEEP_DAYS = 400;
@@ -251,7 +253,7 @@ function renderToday() {
     + '</div></div>'
     + '<div class="inf-grid">';
   ['am', 'pm'].forEach(team => {
-    h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span></div>';
+    h += '<div class="inf-team ' + team + '"><div class="inf-team-label"><span class="shift-pill ' + (team === 'am' ? 's-1020' : 's-1323') + '">' + (team === 'am' ? '오전' : '오후') + '</span><span class="inf-team-time">' + INF_TEAM_TIME[team] + '</span></div>';
     INF_SLOTS.filter(s => s.team === team).forEach(slot => {
       const id = dayPlan[slot.key];
       h += '<div class="inf-slot"><div class="inf-slot-dept">' + slot.dept + '</div>';
@@ -304,7 +306,7 @@ function renderToday() {
   const m0 = parseLocalDate(week.dates[0]), m6 = parseLocalDate(week.dates[6]);
   h += '<div class="card"><div class="card-header"><div class="card-title">이번 주 인플루언서 담당표 <span class="today-sub">' + (m0.getMonth() + 1) + '/' + m0.getDate() + ' ~ ' + (m6.getMonth() + 1) + '/' + m6.getDate() + '</span></div>'
     + (editable ? '<button class="btn sm" onclick="rerollInfluencerWeek()" title="오늘부터 이번 주 끝까지 다시 뽑습니다">다시 뽑기</button>' : '') + '</div>'
-    + '<div class="inf-week-wrap"><table class="inf-week"><thead><tr><th></th>' + INF_SLOTS.map(s => '<th class="' + s.team + '">' + s.label.replace(' ', '<br>') + '</th>').join('') + '</tr></thead><tbody>';
+    + '<div class="inf-week-wrap"><table class="inf-week"><thead><tr><th></th>' + INF_SLOTS.map(s => '<th class="' + s.team + '">' + s.label.replace(' ', '<br>') + '<span class="inf-th-time">' + INF_TEAM_TIME[s.team] + '</span></th>').join('') + '</tr></thead><tbody>';
   week.dates.forEach((d, i) => {
     const dd = parseLocalDate(d);
     const cls = [d === dateStr ? 'sel' : '', d === todayStr ? 'is-today' : '', d < todayStr ? 'past' : ''].filter(Boolean).join(' ');
