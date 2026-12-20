@@ -177,7 +177,8 @@ function resolveInfluencerWeek(dateStr) {
     INF_SLOTS.forEach(slot => {
       const v = stored[slot.key] ?? null;
       if (d < todayStr) { fixed[d][slot.key] = v; return; } // 지난 날은 바꾸지 않는다
-      if (v != null && infValidIds(slot, teams).includes(v)) fixed[d][slot.key] = v;
+      // 오늘 이후: 그 팀에 없거나, 연차·반차가 생겼으면(하루 종일 있는 사람이 있는데 반차인 경우) 다시 뽑는다
+      if (v != null && infAutoCandidates(slot, teams).includes(v)) fixed[d][slot.key] = v;
     });
   });
   const plan = planInfluencerWeek(dates, teamsByDate, fixed);
