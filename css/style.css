@@ -442,8 +442,10 @@ textarea { font-family: inherit; }
 .today-grid + .card { margin-top: 18px; }
 
 .inf-grid { display: flex; flex-direction: column; gap: 10px; }
-.inf-team { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 8px; align-items: stretch; }
-.inf-team-label { display: flex; align-items: center; }
+.inf-team { display: grid; grid-template-columns: 64px 1fr 1fr; gap: 8px; align-items: stretch; }
+.inf-team-label { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
+.inf-team-time { font-size: 10px; color: var(--muted); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.inf-th-time { display: block; font-size: 10px; font-weight: 500; color: var(--faint); }
 .inf-slot { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; background: var(--primary-soft); min-width: 0; }
 .inf-team.am .inf-slot { background: #f3fbf6; border-color: #cfeedb; }
 .inf-team.pm .inf-slot { background: #f7f4fe; border-color: #ddd3fb; }
@@ -507,7 +509,8 @@ textarea { font-family: inherit; }
 @media (max-width: 480px) {
   .today-datebar { padding: 10px 12px; gap: 6px; }
   .today-date { font-size: 16px; }
-  .inf-team { grid-template-columns: 44px 1fr 1fr; gap: 6px; }
+  .inf-team { grid-template-columns: 56px 1fr 1fr; gap: 6px; }
+  .inf-team-time { font-size: 9px; }
   .inf-slot { padding: 7px 8px; }
   .inf-slot-name, .inf-select { font-size: 15px; }
   .crew-grid { gap: 8px; }
