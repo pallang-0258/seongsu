@@ -117,7 +117,7 @@ function doPrint(withDetail) {
         h += '<tr>';
         if (ri === 0) h += '<td rowspan="' + de.length + '" style="border:0.3pt solid #ccc;background:#f9f9f9;text-align:center;font-size:7pt;vertical-align:middle">' + dept + '</td>';
         h += '<td style="border:0.3pt solid #ccc;padding:0 3pt;font-size:7.5pt;font-weight:600;vertical-align:middle">' + emp.name + '</td>';
-        days.forEach((_, di) => {
+        days.forEach((dayDate, di) => {
           const sh = getShift(emp, di, off);
           if (sh === '__off__') { h += '<td style="border:0.3pt solid #ccc;text-align:center;color:#ccc;font-size:7pt;vertical-align:middle">—</td>'; return; }
           let lb, bg, fg;
@@ -125,7 +125,9 @@ function doPrint(withDetail) {
             const base = getBaseShift(emp, di, off);
             lb = getHalfLabel(base, sh); bg = '#f8d7da'; fg = '#721c24';
           } else {
-            lb = shiftLabel(sh);
+            // 근무표 화면과 똑같이, 추가근무로 시간이 늘어났으면("10-20 + 3h → 10-23") 늘어난 구간으로 표시한다
+            const otRange = isFullShiftKey(sh) ? getWorkedRangeForDate(emp, toLocalDateStr(dayDate)) : null;
+            lb = otRange ? otRange.text : shiftLabel(sh);
             bg = isAmShift(sh) ? '#d4edda' : isPmShift(sh) ? '#e2d9f3' : sh === 'annual' ? '#fff3cd' : '';
             fg = isAmShift(sh) ? '#155724' : isPmShift(sh) ? '#3d1a78' : sh === 'annual' ? '#856404' : '#999';
           }
